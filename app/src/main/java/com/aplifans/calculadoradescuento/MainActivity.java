@@ -146,7 +146,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams resultParams = params(-1, -2);
         resultParams.topMargin = dp(18);
         root.addView(resultPanel, resultParams);
-        totalSummary = text("Suma total sin descuento: 0\\nDescuento total: 0\\nSuma total con descuento: 0", 13, WHITE, false);
+        totalSummary = text("Suma total sin descuento: 0\nDescuento total: 0\nSuma total con descuento: 0", 13, WHITE, false);
         LinearLayout.LayoutParams sumParams = params(-1, -2); sumParams.topMargin = dp(10); root.addView(totalSummary, sumParams);
 
         TextView resultLabel = text("ÚLTIMO RESULTADO", 10, MUTED, true);
@@ -224,7 +224,7 @@ public class MainActivity extends Activity {
         if (history.isEmpty()) {
             historyContainer.addView(emptyHistory);
             latestResult.setText("—");
-            totalSummary.setText("Suma total sin descuento: 0\\nDescuento total: 0\\nSuma total con descuento: 0");
+            totalSummary.setText("Suma total sin descuento: 0\nDescuento total: 0\nSuma total con descuento: 0");
             return;
         }
         double gross = 0, discounts = 0, net = 0;
@@ -256,7 +256,7 @@ public class MainActivity extends Activity {
             finalParams.topMargin = dp(5);
             card.addView(finalValue, finalParams);
         }
-        totalSummary.setText("Suma total sin descuento: " + format(gross) + "\\nDescuento total: " + format(discounts) + "\\nSuma total con descuento: " + format(net));
+        totalSummary.setText("Suma total sin descuento: " + format(gross) + "\nDescuento total: " + format(discounts) + "\nSuma total con descuento: " + format(net));
     }
 
     private void resetAll() {
