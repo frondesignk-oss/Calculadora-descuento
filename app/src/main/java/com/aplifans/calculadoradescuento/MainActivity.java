@@ -36,7 +36,8 @@ public class MainActivity extends Activity {
     private EditText percentageInput;
     private EditText amountInput;
     private EditText quantityInput;
-    private TextView totalSummary;
+    private LinearLayout totalSummary;
+    private TextView grossTotalView, discountTotalView, netTotalView;
     private LinearLayout historyContainer;
     private TextView emptyHistory;
     private TextView latestResult;
@@ -146,8 +147,17 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams resultParams = params(-1, -2);
         resultParams.topMargin = dp(18);
         root.addView(resultPanel, resultParams);
-        totalSummary = text("Suma total sin descuento: 0\nDescuento total: 0\nSuma total con descuento: 0", 13, WHITE, false);
-        LinearLayout.LayoutParams sumParams = params(-1, -2); sumParams.topMargin = dp(10); root.addView(totalSummary, sumParams);
+        totalSummary = new LinearLayout(this);
+        totalSummary.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams sumParams = params(-1, -2);
+        sumParams.topMargin = dp(12);
+        root.addView(totalSummary, sumParams);
+        grossTotalView = totalCard("Suma sin %");
+        discountTotalView = totalCard("Total %");
+        netTotalView = totalCard("Suma con %");
+        totalSummary.addView(grossTotalView, weightedTotalParams());
+        totalSummary.addView(discountTotalView, weightedTotalParams());
+        totalSummary.addView(netTotalView, weightedTotalParams());
 
         TextView resultLabel = text("ÚLTIMO RESULTADO", 10, MUTED, true);
         resultPanel.addView(resultLabel);
@@ -224,7 +234,9 @@ public class MainActivity extends Activity {
         if (history.isEmpty()) {
             historyContainer.addView(emptyHistory);
             latestResult.setText("—");
-            totalSummary.setText("Suma total sin descuento: 0\nDescuento total: 0\nSuma total con descuento: 0");
+            grossTotalView.setText("Suma sin %\\n$0");
+            discountTotalView.setText("Total %\\n$0");
+            netTotalView.setText("Suma con %\\n$0");
             return;
         }
         double gross = 0, discounts = 0, net = 0;
@@ -240,23 +252,20 @@ public class MainActivity extends Activity {
 
             LinearLayout line = new LinearLayout(this);
             line.setGravity(Gravity.CENTER_VERTICAL);
-            TextView amount = text("Importe: " + format(item.amount * item.quantity) + " (" + item.quantity + " un.)", 14, WHITE, true);
+            TextView amount = text("$" + format(item.amount * item.quantity) + " (" + item.quantity + " un.)", 14, WHITE, true);
             line.addView(amount, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView pct = text("Descuento: " + format(item.discount), 13, GREEN, true);
+            TextView pct = text("$" + format(item.discount) + "  ·  " + format(item.percentage) + "%", 13, GREEN, true);
             line.addView(pct);
             card.addView(line);
-
-            TextView detail = text("Descuento aplicado: " + format(item.percentage) + "%", 12, MUTED, false);
-            LinearLayout.LayoutParams detailParams = params(-1, -2);
-            detailParams.topMargin = dp(7);
-            card.addView(detail, detailParams);
 
             TextView finalValue = text("Total con descuento: " + format(item.result), 16, GREEN, true);
             LinearLayout.LayoutParams finalParams = params(-1, -2);
             finalParams.topMargin = dp(5);
             card.addView(finalValue, finalParams);
         }
-        totalSummary.setText("Suma total sin descuento: " + format(gross) + "\nDescuento total: " + format(discounts) + "\nSuma total con descuento: " + format(net));
+        grossTotalView.setText("Suma sin %\\n$" + format(gross));
+        discountTotalView.setText("Total %\\n$" + format(discounts));
+        netTotalView.setText("Suma con %\\n$" + format(net));
     }
 
     private void resetAll() {
@@ -298,6 +307,20 @@ public class MainActivity extends Activity {
             }
             if (!history.isEmpty()) latestResult.setText(format(history.get(0).result));
         } catch (Exception ignored) { }
+    }
+
+    private TextView totalCard(String label) {
+        TextView view = text(label + "\\n$0", 12, WHITE, true);
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(dp(3), dp(12), dp(3), dp(12));
+        view.setBackground(roundRect(PANEL, 10, GREEN));
+        return view;
+    }
+
+    private LinearLayout.LayoutParams weightedTotalParams() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+        p.setMargins(dp(3), 0, dp(3), 0);
+        return p;
     }
 
     private String format(double value) {
