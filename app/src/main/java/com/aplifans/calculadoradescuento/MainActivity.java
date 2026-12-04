@@ -116,7 +116,6 @@ public class MainActivity extends Activity {
             double value = Double.parseDouble(preset.replace("%", ""));
             Button presetButton = button(preset, PANEL, WHITE);
             presetButton.setTextSize(10);
-            presetButton.setOnClickListener(v -> selectPercentage(value));
             LinearLayout.LayoutParams presetParams = new LinearLayout.LayoutParams(0, dp(38), 1);
             presetParams.setMargins(dp(2), 0, dp(2), 0);
             percentRow.addView(presetButton, presetParams);
