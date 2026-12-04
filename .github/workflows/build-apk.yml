@@ -34,10 +34,13 @@ jobs:
       - name: Compilar APK
         run: gradle --no-daemon assembleDebug
 
+      - name: Renombrar APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/porcentaje-calculadora.apk
+
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
-          name: Calculadora-descuento-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: porcentaje-calculadora
+          path: app/build/outputs/apk/debug/porcentaje-calculadora.apk
           if-no-files-found: error
           retention-days: 14
