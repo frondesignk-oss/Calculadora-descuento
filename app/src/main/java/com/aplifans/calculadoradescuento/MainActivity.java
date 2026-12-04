@@ -1,6 +1,7 @@
 package com.aplifans.calculadoradescuento;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -33,7 +34,9 @@ public class MainActivity extends Activity {
     private static final int WHITE = Color.rgb(244, 247, 245);
     private static final int MUTED = Color.rgb(153, 163, 158);
 
-    private EditText percentageInput;
+    private double selectedPercentage = -1;
+    private final ArrayList<Button> percentageButtons = new ArrayList<>();
+    private Button customPercentageButton;
     private EditText amountInput;
     private EditText quantityInput;
     private LinearLayout totalSummary;
@@ -100,20 +103,36 @@ public class MainActivity extends Activity {
         reset.setOnClickListener(v -> resetAll());
         topRow.addView(reset, new LinearLayout.LayoutParams(dp(104), dp(52)));
 
-        percentageInput = input("Descuento %", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         LinearLayout percentWrap = new LinearLayout(this);
         percentWrap.setOrientation(LinearLayout.VERTICAL);
-        percentWrap.setPadding(dp(13), dp(5), dp(13), dp(3));
+        percentWrap.setPadding(dp(8), dp(5), dp(4), dp(3));
         percentWrap.setBackground(roundRect(PANEL, 12, 0));
-        TextView percentLabel = text("PORCENTAJE", 10, MUTED, true);
+        TextView percentLabel = text("PORCENTAJE", 9, MUTED, true);
         percentWrap.addView(percentLabel);
         LinearLayout percentRow = new LinearLayout(this);
         percentRow.setGravity(Gravity.CENTER_VERTICAL);
-        percentRow.addView(percentageInput, new LinearLayout.LayoutParams(0, dp(32), 1));
-        percentRow.addView(text("%", 18, GREEN, true));
+        String[] presets = {"5%", "10%", "15%", "25%"};
+        for (String preset : presets) {
+            double value = Double.parseDouble(preset.replace("%", ""));
+            Button presetButton = button(preset, PANEL, WHITE);
+            presetButton.setTextSize(10);
+            presetButton.setOnClickListener(v -> selectPercentage(value));
+            LinearLayout.LayoutParams presetParams = new LinearLayout.LayoutParams(0, dp(38), 1);
+            presetParams.setMargins(dp(2), 0, dp(2), 0);
+            percentRow.addView(presetButton, presetParams);
+            presetButton.setTag(value);
+            presetButton.setOnClickListener(v -> selectPercentage(value));
+            percentageButtons.add(presetButton);
+        }
+        customPercentageButton = button("?%", PANEL, WHITE);
+        customPercentageButton.setTextSize(10);
+        customPercentageButton.setOnClickListener(v -> showCustomPercentageDialog());
+        LinearLayout.LayoutParams customParams = new LinearLayout.LayoutParams(0, dp(38), 1);
+        customParams.setMargins(dp(2), 0, dp(2), 0);
+        percentRow.addView(customPercentageButton, customParams);
         percentWrap.addView(percentRow);
         LinearLayout.LayoutParams percentParams = new LinearLayout.LayoutParams(0, dp(62), 1);
-        percentParams.leftMargin = dp(10);
+        percentParams.leftMargin = dp(8);
         topRow.addView(percentWrap, percentParams);
         root.addView(topRow);
 
@@ -200,24 +219,23 @@ public class MainActivity extends Activity {
     }
 
     private void calculate() {
-        String percentText = percentageInput.getText().toString().trim().replace(",", ".");
-        String amountText = amountInput.getText().toString().trim().replace(",", ".");
-        String qText = quantityInput.getText().toString().trim();
-        if (percentText.isEmpty()) {
-            percentageInput.setError("Ingresá un porcentaje");
+        if (selectedPercentage < 0) {
+            Toast.makeText(this, "Elegí un porcentaje", Toast.LENGTH_SHORT).show();
             return;
         }
+        String amountText = amountInput.getText().toString().trim().replace(",", ".");
+        String qText = quantityInput.getText().toString().trim();
         if (amountText.isEmpty()) {
             amountInput.setError("Ingresá un importe");
             return;
         }
         try {
-            double percent = Double.parseDouble(percentText);
+            double percent = selectedPercentage;
             double amount = Double.parseDouble(amountText);
             int quantity = qText.isEmpty() ? 1 : Integer.parseInt(qText);
             if (quantity < 1) { quantityInput.setError("Mínimo 1 unidad"); return; }
             if (percent < 0 || percent > 100) {
-                percentageInput.setError("Usá un porcentaje entre 0 y 100");
+                Toast.makeText(this, "Usá un porcentaje entre 0 y 100", Toast.LENGTH_SHORT).show();
                 return;
             }
             if (amount <= 0 || Double.isInfinite(amount) || Double.isNaN(amount)) {
@@ -280,7 +298,8 @@ public class MainActivity extends Activity {
     }
 
     private void resetAll() {
-        percentageInput.setText("");
+        selectedPercentage = -1;
+        updatePercentageButtons();
         amountInput.setText("");
         history.clear();
         quantityInput.setText("1");
@@ -303,13 +322,17 @@ public class MainActivity extends Activity {
         }
         getSharedPreferences("calculator", MODE_PRIVATE).edit()
                 .putString("history", array.toString())
-                .putString("percentage", percentageInput.getText().toString())
+                .putString("percentage", selectedPercentage < 0 ? "" : String.valueOf(selectedPercentage))
                 .apply();
     }
 
     private void loadHistory() {
         android.content.SharedPreferences prefs = getSharedPreferences("calculator", MODE_PRIVATE);
-        percentageInput.setText(prefs.getString("percentage", ""));
+        String savedPercentage = prefs.getString("percentage", "");
+        if (!savedPercentage.isEmpty()) {
+            try { selectedPercentage = Double.parseDouble(savedPercentage); } catch (NumberFormatException ignored) { selectedPercentage = -1; }
+        }
+        updatePercentageButtons();
         try {
             JSONArray array = new JSONArray(prefs.getString("history", "[]"));
             for (int i = 0; i < array.length(); i++) {
@@ -318,6 +341,58 @@ public class MainActivity extends Activity {
             }
             if (!history.isEmpty()) latestResult.setText("$" + format(history.get(0).result));
         } catch (Exception ignored) { }
+    }
+
+
+    private void selectPercentage(double value) {
+        selectedPercentage = value;
+        updatePercentageButtons();
+        saveHistory();
+    }
+
+    private void updatePercentageButtons() {
+        for (Button b : percentageButtons) {
+            double value = (double) b.getTag();
+            boolean selected = Math.abs(selectedPercentage - value) < 0.0001;
+            b.setBackground(roundRect(selected ? GREEN : PANEL, 9, selected ? GREEN : 0));
+            b.setTextColor(selected ? Color.BLACK : WHITE);
+        }
+        boolean customSelected = selectedPercentage >= 0
+                && Math.abs(selectedPercentage - 5) > 0.0001
+                && Math.abs(selectedPercentage - 10) > 0.0001
+                && Math.abs(selectedPercentage - 15) > 0.0001
+                && Math.abs(selectedPercentage - 25) > 0.0001;
+        if (customPercentageButton != null) {
+            customPercentageButton.setBackground(roundRect(customSelected ? GREEN : PANEL, 9, customSelected ? GREEN : 0));
+            customPercentageButton.setTextColor(customSelected ? Color.BLACK : WHITE);
+        }
+    }
+
+    private void showCustomPercentageDialog() {
+        EditText customInput = input("Porcentaje", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        customInput.setText(selectedPercentage >= 0 ? format(selectedPercentage) : "");
+        customInput.setSelection(customInput.getText().length());
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setPadding(dp(20), dp(8), dp(20), 0);
+        wrap.addView(customInput, new LinearLayout.LayoutParams(-1, dp(52)));
+        new AlertDialog.Builder(this)
+                .setTitle("Porcentaje personalizado")
+                .setView(wrap)
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Aceptar", (dialog, which) -> {
+                    String valueText = customInput.getText().toString().trim().replace(",", ".");
+                    try {
+                        double value = Double.parseDouble(valueText);
+                        if (value < 0 || value > 100 || Double.isNaN(value) || Double.isInfinite(value)) {
+                            Toast.makeText(this, "Ingresá un valor entre 0 y 100", Toast.LENGTH_SHORT).show();
+                        } else {
+                            selectPercentage(value);
+                        }
+                    } catch (NumberFormatException ex) {
+                        Toast.makeText(this, "Ingresá un porcentaje válido", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .show();
     }
 
     private TextView totalCard(String label) {
