@@ -254,7 +254,7 @@ public class MainActivity extends Activity {
             line.setGravity(Gravity.CENTER_VERTICAL);
             TextView amount = text("$" + format(item.amount * item.quantity) + " (" + item.quantity + " un.)", 14, WHITE, true);
             line.addView(amount, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView pct = text("$" + format(item.discount) + "  ·  " + format(item.percentage) + "%", 13, GREEN, true);
+            TextView pct = text("Descuento aplicado: " + format(item.percentage) + "%", 12, GREEN, true);
             line.addView(pct);
             card.addView(line);
 
