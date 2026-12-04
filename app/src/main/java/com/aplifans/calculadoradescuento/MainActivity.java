@@ -1,0 +1,333 @@
+package com.aplifans.calculadoradescuento;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.ArrayList;
+import java.util.Locale;
+
+public class MainActivity extends Activity {
+    private static final int BG = Color.rgb(8, 10, 12);
+    private static final int PANEL = Color.rgb(19, 23, 27);
+    private static final int GREEN = Color.rgb(39, 190, 112);
+    private static final int WHITE = Color.rgb(244, 247, 245);
+    private static final int MUTED = Color.rgb(153, 163, 158);
+
+    private EditText percentageInput;
+    private EditText amountInput;
+    private LinearLayout historyContainer;
+    private TextView emptyHistory;
+    private TextView latestResult;
+    private final ArrayList<Calculation> history = new ArrayList<>();
+    private DecimalFormat formatter;
+
+    private static class Calculation {
+        double amount;
+        double percentage;
+        double discount;
+        double result;
+
+        Calculation(double amount, double percentage) {
+            this.amount = amount;
+            this.percentage = percentage;
+            this.discount = amount * percentage / 100.0;
+            this.result = amount - discount;
+        }
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        Window window = getWindow();
+        window.setStatusBarColor(BG);
+        window.setNavigationBarColor(BG);
+        window.getDecorView().setSystemUiVisibility(0);
+
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols(new Locale("es", "AR"));
+        symbols.setGroupingSeparator('.');
+        symbols.setDecimalSeparator(',');
+        formatter = new DecimalFormat("#,##0.##", symbols);
+        formatter.setMaximumFractionDigits(2);
+
+        buildScreen();
+        loadHistory();
+        renderHistory();
+    }
+
+    private void buildScreen() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(BG);
+        root.setPadding(dp(20), dp(18), dp(20), dp(12));
+
+        TextView title = text("Calculadora", 27, WHITE, true);
+        root.addView(title);
+        TextView subtitle = text("DESCUENTO POR PORCENTAJE", 11, MUTED, true);
+        subtitle.setLetterSpacing(0.10f);
+        LinearLayout.LayoutParams subParams = params(-2, -2);
+        subParams.topMargin = dp(4);
+        subParams.bottomMargin = dp(22);
+        root.addView(subtitle, subParams);
+
+        LinearLayout topRow = new LinearLayout(this);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        Button reset = button("RESET", PANEL, WHITE);
+        reset.setOnClickListener(v -> resetAll());
+        topRow.addView(reset, new LinearLayout.LayoutParams(dp(104), dp(52)));
+
+        percentageInput = input("Descuento %", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        LinearLayout percentWrap = new LinearLayout(this);
+        percentWrap.setOrientation(LinearLayout.VERTICAL);
+        percentWrap.setPadding(dp(13), dp(5), dp(13), dp(3));
+        percentWrap.setBackground(roundRect(PANEL, 12, 0));
+        TextView percentLabel = text("PORCENTAJE", 10, MUTED, true);
+        percentWrap.addView(percentLabel);
+        percentWrap.addView(percentageInput, new LinearLayout.LayoutParams(-1, dp(32)));
+        LinearLayout.LayoutParams percentParams = new LinearLayout.LayoutParams(0, dp(62), 1);
+        percentParams.leftMargin = dp(10);
+        topRow.addView(percentWrap, percentParams);
+        root.addView(topRow);
+
+        TextView amountLabel = text("VALOR A DESCONTAR", 11, MUTED, true);
+        LinearLayout.LayoutParams labelParams = params(-2, -2);
+        labelParams.topMargin = dp(26);
+        labelParams.bottomMargin = dp(9);
+        root.addView(amountLabel, labelParams);
+
+        LinearLayout amountRow = new LinearLayout(this);
+        amountRow.setOrientation(LinearLayout.HORIZONTAL);
+        amountInput = input("Ingresá un importe", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        amountInput.setSingleLine(true);
+        amountRow.addView(amountInput, new LinearLayout.LayoutParams(0, dp(54), 1));
+        Button add = button("CALCULAR  +", GREEN, Color.BLACK);
+        add.setOnClickListener(v -> calculate());
+        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(dp(128), dp(54));
+        addParams.leftMargin = dp(9);
+        amountRow.addView(add, addParams);
+        root.addView(amountRow);
+
+        LinearLayout resultPanel = new LinearLayout(this);
+        resultPanel.setOrientation(LinearLayout.VERTICAL);
+        resultPanel.setPadding(dp(16), dp(15), dp(16), dp(15));
+        resultPanel.setBackground(roundRect(Color.rgb(16, 35, 26), 14, GREEN));
+        LinearLayout.LayoutParams resultParams = params(-1, -2);
+        resultParams.topMargin = dp(18);
+        root.addView(resultPanel, resultParams);
+
+        TextView resultLabel = text("ÚLTIMO RESULTADO", 10, MUTED, true);
+        resultPanel.addView(resultLabel);
+        latestResult = text("—", 29, GREEN, true);
+        LinearLayout.LayoutParams latestParams = params(-1, -2);
+        latestParams.topMargin = dp(4);
+        resultPanel.addView(latestResult, latestParams);
+
+        LinearLayout historyHeader = new LinearLayout(this);
+        historyHeader.setGravity(Gravity.CENTER_VERTICAL);
+        TextView historyTitle = text("Historial", 20, WHITE, true);
+        historyHeader.addView(historyTitle, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView historyHint = text("MÁS RECIENTES PRIMERO", 9, MUTED, true);
+        historyHeader.addView(historyHint);
+        LinearLayout.LayoutParams headerParams = params(-1, -2);
+        headerParams.topMargin = dp(25);
+        headerParams.bottomMargin = dp(12);
+        root.addView(historyHeader, headerParams);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        historyContainer = new LinearLayout(this);
+        historyContainer.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(historyContainer, new ScrollView.LayoutParams(-1, -2));
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        emptyHistory = text("Todavía no hay cálculos.\nIngresá un importe para comenzar.", 14, MUTED, false);
+        emptyHistory.setGravity(Gravity.CENTER);
+        emptyHistory.setPadding(dp(12), dp(35), dp(12), dp(35));
+        historyContainer.addView(emptyHistory);
+
+        setContentView(root);
+    }
+
+    private void calculate() {
+        String percentText = percentageInput.getText().toString().trim().replace(",", ".");
+        String amountText = amountInput.getText().toString().trim().replace(",", ".");
+        if (percentText.isEmpty()) {
+            percentageInput.setError("Ingresá un porcentaje");
+            return;
+        }
+        if (amountText.isEmpty()) {
+            amountInput.setError("Ingresá un importe");
+            return;
+        }
+        try {
+            double percent = Double.parseDouble(percentText);
+            double amount = Double.parseDouble(amountText);
+            if (percent < 0 || percent > 100) {
+                percentageInput.setError("Usá un porcentaje entre 0 y 100");
+                return;
+            }
+            if (amount <= 0 || Double.isInfinite(amount) || Double.isNaN(amount)) {
+                amountInput.setError("El importe debe ser mayor a cero");
+                return;
+            }
+            Calculation calculation = new Calculation(amount, percent);
+            history.add(0, calculation);
+            latestResult.setText(format(calculation.result));
+            amountInput.setText("");
+            saveHistory();
+            renderHistory();
+        } catch (NumberFormatException ex) {
+            Toast.makeText(this, "Revisá los valores ingresados", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void renderHistory() {
+        historyContainer.removeAllViews();
+        if (history.isEmpty()) {
+            historyContainer.addView(emptyHistory);
+            latestResult.setText("—");
+            return;
+        }
+        for (Calculation item : history) {
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(dp(14), dp(12), dp(14), dp(12));
+            card.setBackground(roundRect(PANEL, 12, 0));
+            LinearLayout.LayoutParams cardParams = params(-1, -2);
+            cardParams.bottomMargin = dp(9);
+            historyContainer.addView(card, cardParams);
+
+            LinearLayout line = new LinearLayout(this);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            TextView amount = text("Importe: " + format(item.amount), 14, WHITE, true);
+            line.addView(amount, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView pct = text(format(item.percentage) + "%", 13, GREEN, true);
+            line.addView(pct);
+            card.addView(line);
+
+            TextView detail = text("Descuento: " + format(item.discount), 12, MUTED, false);
+            LinearLayout.LayoutParams detailParams = params(-1, -2);
+            detailParams.topMargin = dp(7);
+            card.addView(detail, detailParams);
+
+            TextView finalValue = text("Resultado: " + format(item.result), 16, GREEN, true);
+            LinearLayout.LayoutParams finalParams = params(-1, -2);
+            finalParams.topMargin = dp(5);
+            card.addView(finalValue, finalParams);
+        }
+    }
+
+    private void resetAll() {
+        percentageInput.setText("");
+        amountInput.setText("");
+        history.clear();
+        latestResult.setText("—");
+        saveHistory();
+        renderHistory();
+        Toast.makeText(this, "Todo fue reiniciado", Toast.LENGTH_SHORT).show();
+    }
+
+    private void saveHistory() {
+        JSONArray array = new JSONArray();
+        for (Calculation item : history) {
+            JSONObject object = new JSONObject();
+            try {
+                object.put("amount", item.amount);
+                object.put("percentage", item.percentage);
+                array.put(object);
+            } catch (Exception ignored) { }
+        }
+        getSharedPreferences("calculator", MODE_PRIVATE).edit()
+                .putString("history", array.toString())
+                .putString("percentage", percentageInput.getText().toString())
+                .apply();
+    }
+
+    private void loadHistory() {
+        android.content.SharedPreferences prefs = getSharedPreferences("calculator", MODE_PRIVATE);
+        percentageInput.setText(prefs.getString("percentage", ""));
+        try {
+            JSONArray array = new JSONArray(prefs.getString("history", "[]"));
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject object = array.getJSONObject(i);
+                history.add(0, new Calculation(object.getDouble("amount"), object.getDouble("percentage")));
+            }
+            if (!history.isEmpty()) latestResult.setText(format(history.get(0).result));
+        } catch (Exception ignored) { }
+    }
+
+    private String format(double value) {
+        return formatter.format(value);
+    }
+
+    private EditText input(String hint, int inputType) {
+        EditText edit = new EditText(this);
+        edit.setSingleLine(true);
+        edit.setTextColor(WHITE);
+        edit.setHintTextColor(MUTED);
+        edit.setHint(hint);
+        edit.setTextSize(16);
+        edit.setInputType(inputType);
+        edit.setPadding(dp(13), 0, dp(10), 0);
+        edit.setBackground(roundRect(PANEL, 12, 0));
+        return edit;
+    }
+
+    private Button button(String label, int background, int foreground) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setTextSize(12);
+        button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        button.setTextColor(foreground);
+        button.setAllCaps(false);
+        button.setPadding(dp(7), 0, dp(7), 0);
+        button.setBackground(roundRect(background, 12, 0));
+        return button;
+    }
+
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return view;
+    }
+
+    private GradientDrawable roundRect(int color, int radius, int stroke) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(dp(radius));
+        if (stroke != 0) drawable.setStroke(dp(1), stroke);
+        return drawable;
+    }
+
+    private LinearLayout.LayoutParams params(int width, int height) {
+        return new LinearLayout.LayoutParams(width, height);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+}
