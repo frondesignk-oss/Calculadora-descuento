@@ -261,11 +261,15 @@ public class MainActivity extends Activity {
             line.setGravity(Gravity.CENTER_VERTICAL);
             TextView amount = text("$" + format(item.amount) + " (" + item.quantity + " un.)", 14, WHITE, true);
             line.addView(amount, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView pct = text("Descuento aplicado: " + format(item.percentage) + "%", 12, GREEN, true);
+            TextView pct = text(format(item.percentage) + "%  ·  -$" + format(item.discount), 12, GREEN, true);
             line.addView(pct);
             card.addView(line);
 
-            TextView finalValue = text("Total con descuento: " + format(item.result), 16, GREEN, true);
+            String totalText = "Total con %: $" + format(item.result);
+            if (item.quantity > 1) {
+                totalText += "  (" + item.quantity + " un.: $" + format(item.result * item.quantity) + ")";
+            }
+            TextView finalValue = text(totalText, 16, GREEN, true);
             LinearLayout.LayoutParams finalParams = params(-1, -2);
             finalParams.topMargin = dp(5);
             card.addView(finalValue, finalParams);
