@@ -99,9 +99,11 @@ public class MainActivity extends Activity {
         topRow.setOrientation(LinearLayout.HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        Button reset = button("RESET", PANEL, WHITE);
+        Button reset = button("🧹", PANEL, WHITE);
+        reset.setTextSize(21);
+        reset.setContentDescription("Reiniciar");
         reset.setOnClickListener(v -> resetAll());
-        topRow.addView(reset, new LinearLayout.LayoutParams(dp(104), dp(52)));
+        topRow.addView(reset, new LinearLayout.LayoutParams(dp(48), dp(52)));
 
         LinearLayout percentWrap = new LinearLayout(this);
         percentWrap.setOrientation(LinearLayout.VERTICAL);
@@ -115,7 +117,7 @@ public class MainActivity extends Activity {
         for (String preset : presets) {
             double value = Double.parseDouble(preset.replace("%", ""));
             Button presetButton = button(preset, PANEL, WHITE);
-            presetButton.setTextSize(10);
+            presetButton.setTextSize(14);
             LinearLayout.LayoutParams presetParams = new LinearLayout.LayoutParams(0, dp(38), 1);
             presetParams.setMargins(dp(2), 0, dp(2), 0);
             percentRow.addView(presetButton, presetParams);
@@ -124,7 +126,7 @@ public class MainActivity extends Activity {
             percentageButtons.add(presetButton);
         }
         customPercentageButton = button("?%", PANEL, WHITE);
-        customPercentageButton.setTextSize(10);
+        customPercentageButton.setTextSize(14);
         customPercentageButton.setOnClickListener(v -> showCustomPercentageDialog());
         LinearLayout.LayoutParams customParams = new LinearLayout.LayoutParams(0, dp(38), 1);
         customParams.setMargins(dp(2), 0, dp(2), 0);
