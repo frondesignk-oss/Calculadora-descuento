@@ -53,9 +53,8 @@ public class MainActivity extends Activity {
 
         Calculation(double amount, double percentage, int quantity) {
             this.amount = amount; this.percentage = percentage; this.quantity = quantity;
-            double subtotal = amount * quantity;
-            this.discount = subtotal * percentage / 100.0;
-            this.result = subtotal - discount;
+            this.discount = amount * percentage / 100.0;
+            this.result = amount - discount;
         }
     }
 
@@ -129,10 +128,18 @@ public class MainActivity extends Activity {
         amountInput = input("Ingresá un importe", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         amountInput.setSingleLine(true);
         amountRow.addView(amountInput, new LinearLayout.LayoutParams(0, dp(54), 1));
+        LinearLayout unitWrap = new LinearLayout(this);
+        unitWrap.setOrientation(LinearLayout.VERTICAL);
+        unitWrap.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView unitLabel = text("UNIDADES", 9, MUTED, true);
+        unitWrap.addView(unitLabel);
         quantityInput = input("Unid.", InputType.TYPE_CLASS_NUMBER);
         quantityInput.setText("1");
-        LinearLayout.LayoutParams qParams = new LinearLayout.LayoutParams(dp(65), dp(54)); qParams.leftMargin = dp(7);
-        amountRow.addView(quantityInput, qParams);
+        LinearLayout.LayoutParams qParams = new LinearLayout.LayoutParams(dp(72), dp(42));
+        unitWrap.addView(quantityInput, qParams);
+        LinearLayout.LayoutParams unitParams = new LinearLayout.LayoutParams(dp(72), dp(54));
+        unitParams.leftMargin = dp(7);
+        amountRow.addView(unitWrap, unitParams);
         Button add = button("CALCULAR  +", GREEN, Color.BLACK);
         add.setOnClickListener(v -> calculate());
         LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(dp(105), dp(54));
@@ -159,7 +166,7 @@ public class MainActivity extends Activity {
         totalSummary.addView(discountTotalView, weightedTotalParams());
         totalSummary.addView(netTotalView, weightedTotalParams());
 
-        TextView resultLabel = text("ÚLTIMO RESULTADO", 10, MUTED, true);
+        TextView resultLabel = text("ÚLTIMO RESULTADO VALOR", 10, MUTED, true);
         resultPanel.addView(resultLabel);
         latestResult = text("—", 29, GREEN, true);
         LinearLayout.LayoutParams latestParams = params(-1, -2);
@@ -219,7 +226,7 @@ public class MainActivity extends Activity {
             }
             Calculation calculation = new Calculation(amount, percent, quantity);
             history.add(0, calculation);
-            latestResult.setText(format(calculation.result));
+            latestResult.setText("$" + format(calculation.result));
             amountInput.setText("");
             quantityInput.setText("1");
             saveHistory();
@@ -241,7 +248,7 @@ public class MainActivity extends Activity {
         }
         double gross = 0, discounts = 0, net = 0;
         for (Calculation item : history) {
-            gross += item.amount * item.quantity; discounts += item.discount; net += item.result;
+            gross += item.amount * item.quantity; discounts += item.discount * item.quantity; net += item.result * item.quantity;
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(dp(14), dp(12), dp(14), dp(12));
@@ -252,7 +259,7 @@ public class MainActivity extends Activity {
 
             LinearLayout line = new LinearLayout(this);
             line.setGravity(Gravity.CENTER_VERTICAL);
-            TextView amount = text("$" + format(item.amount * item.quantity) + " (" + item.quantity + " un.)", 14, WHITE, true);
+            TextView amount = text("$" + format(item.amount) + " (" + item.quantity + " un.)", 14, WHITE, true);
             line.addView(amount, new LinearLayout.LayoutParams(0, -2, 1));
             TextView pct = text("Descuento aplicado: " + format(item.percentage) + "%", 12, GREEN, true);
             line.addView(pct);
@@ -305,7 +312,7 @@ public class MainActivity extends Activity {
                 JSONObject object = array.getJSONObject(i);
                 history.add(0, new Calculation(object.getDouble("amount"), object.getDouble("percentage"), object.optInt("quantity", 1)));
             }
-            if (!history.isEmpty()) latestResult.setText(format(history.get(0).result));
+            if (!history.isEmpty()) latestResult.setText("$" + format(history.get(0).result));
         } catch (Exception ignored) { }
     }
 
