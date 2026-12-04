@@ -234,9 +234,9 @@ public class MainActivity extends Activity {
         if (history.isEmpty()) {
             historyContainer.addView(emptyHistory);
             latestResult.setText("—");
-            grossTotalView.setText("Suma sin %\\n$0");
-            discountTotalView.setText("Total %\\n$0");
-            netTotalView.setText("Suma con %\\n$0");
+            grossTotalView.setText("Suma sin %\n$0");
+            discountTotalView.setText("Total %\n$0");
+            netTotalView.setText("Suma con %\n$0");
             return;
         }
         double gross = 0, discounts = 0, net = 0;
@@ -263,9 +263,9 @@ public class MainActivity extends Activity {
             finalParams.topMargin = dp(5);
             card.addView(finalValue, finalParams);
         }
-        grossTotalView.setText("Suma sin %\\n$" + format(gross));
-        discountTotalView.setText("Total %\\n$" + format(discounts));
-        netTotalView.setText("Suma con %\\n$" + format(net));
+        grossTotalView.setText("Suma sin %\n$" + format(gross));
+        discountTotalView.setText("Total %\n$" + format(discounts));
+        netTotalView.setText("Suma con %\n$" + format(net));
     }
 
     private void resetAll() {
@@ -310,7 +310,7 @@ public class MainActivity extends Activity {
     }
 
     private TextView totalCard(String label) {
-        TextView view = text(label + "\\n$0", 12, WHITE, true);
+        TextView view = text(label + "\n$0", 12, WHITE, true);
         view.setGravity(Gravity.CENTER);
         view.setPadding(dp(3), dp(12), dp(3), dp(12));
         view.setBackground(roundRect(PANEL, 10, GREEN));
